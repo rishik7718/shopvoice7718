@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ShopVoice — Find anything in the store</title><link rel="stylesheet" href="styles.css"/></head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo-row"><div class="mark">S</div><div><b>ShopVoice</b><span>Store Assistant • P111</span></div></div>
+  <nav>
+    <button class="nav active" data-tab="staff"><span>🎤</span> Ask & Find</button>
+    <button class="nav" data-tab="catalog"><span>🛍️</span> Store Catalog <em id="catCount">24</em></button>
+    <button class="nav" data-tab="manager"><span>📊</span> Manager</button>
+    <button class="nav" data-tab="how"><span>ℹ️</span> How it works</button>
+  </nav>
+  <div class="side-card"><b>Today</b><p><span id="sideQueries">0</span> questions asked<br><span id="sideLow">0</span> items running low</p><button class="mini-btn" onclick="goTab('manager')">View manager →</button></div>
+  <div class="side-foot">Blue • Beige • Black<br>Works on laptop + phone</div>
+</aside>
+<main>
+<header class="topbar"><button id="menuBtn" class="icon-btn">☰</button><div><h1 id="pageTitle">Ask & Find</h1><p id="pageSub">Speak or type. We tell you the aisle, shelf, stock and price.</p></div><div class="top-actions"><select id="langSelect"><option value="en-IN">English</option><option value="hi-IN">Hindi - हिन्दी</option><option value="kn-IN">Kannada - ಕನ್ನಡ</option><option value="ta-IN">Tamil - தமிழ்</option><option value="te-IN">Telugu - తెలుగు</option><option value="ml-IN">Malayalam - മലയാളം</option><option value="mr-IN">Marathi - मराठी</option><option value="bn-IN">Bengali - বাংলা</option><option value="gu-IN">Gujarati - ગુજરાતી</option><option value="pa-IN">Punjabi - ਪੰਜਾਬੀ</option></select><label class="check"><input type="checkbox" id="speakToggle" checked/> Speak answer</label></div></header>
+
+<section id="tab-staff" class="panel active">
+  <div class="hero">
+    <div><h2>What are you looking for?</h2><p>Ask in any language. Example: <button class="link" onclick="quickAsk('red saree')">red saree</button> • <button class="link" onclick="quickAsk('shoes')">shoes</button> • <button class="link" onclick="quickAsk('black kurti medium')">black kurti medium</button></p></div>
+    <div class="hero-badge">LIVE<br><span>Stock list</span></div>
+  </div>
+
+  <div class="voice-card">
+    <div class="voice-left">
+      <button id="micBtn" class="big-mic"><span class="mic-icon">🎤</span><span>Hold / Tap to Speak</span><small>Tap once, speak slowly, pause — it auto-searches</small></button>
+      <div class="voice-btns"><button id="allowMicBtn" class="btn-outline">1. Allow mic</button><button id="stopBtn" class="btn-outline">Stop</button></div>
+      <p class="small">Mic still not working on localhost? Use <b>Vercel (https)</b> — mic works there. Or type below, it works the same. Or paste an OpenAI key below for Whisper.</p>
+      <details class="api-box"><summary>Use Whisper API instead (optional)</summary><p class="small">If browser voice keeps failing, paste your OpenAI API key here. It will record your voice and send it to Whisper for transcription. Key stays only in your browser.</p><input id="apiKey" type="password" placeholder="sk-... (OpenAI API key, optional)"/><button id="saveKey" class="btn-outline">Save key</button><span id="keyStatus" class="small"></span><p class="small">No key? Leave blank — browser voice will be used.</p></details>
+      <div class="meter"><span>Mic level</span><div class="meter-bar"><div id="micBar"></div></div></div>
+      <div id="liveBox" class="live hidden">Hearing you: <b id="liveText">...</b></div>
+      <p id="micError" class="error hidden"></p>
+    </div>
+    <div class="voice-right">
+      <label>Or type here</label>
+      <div class="search-row"><input id="queryInput" type="text" placeholder="Try: saree, shoes, kurti, charger..."/><button id="searchBtn" class="primary">Find it →</button></div>
+      <div class="chips"><button data-q="saree">Saree</button><button data-q="shoes">Shoes</button><button data-q="kurti">Kurti</button><button data-q="shirt">Shirt</button><button data-q="charger">Charger</button><button data-q="jeans">Jeans</button></div>
+      <p class="small">New: Type just <b>one word</b> — saree, shoes, kurti — and you will see ALL matching items, not just one.</p>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden"><div class="spinner"></div><p>Checking stock list... <span id="timer">0.0s</span></p></div>
+  <div id="result"></div>
+  <div id="suggest"></div>
+</section>
+
+<section id="tab-catalog" class="panel">
+  <h2>Store Catalog</h2><p class="small">Tap any item to see where it is. Manager-added items appear here too.</p>
+  <input id="catalogSearch" placeholder="Filter catalog: e.g. red, shoes, aisle 4..."/>
+  <div id="catalog" class="grid"></div>
+</section>
+
+<section id="tab-manager" class="panel">
+  <h2>Manager — Add / Manage Stock</h2>
+  <div class="stats"><div class="stat"><b id="statQueries">0</b><span>Questions today</span></div><div class="stat"><b>2.1s</b><span>Avg answer time</span></div><div class="stat"><b id="statHelpful">-</b><span>Said helpful</span></div><div class="stat danger"><b id="statLow">0</b><span>Running low</span></div></div>
+  <div class="add-form">
+    <h3>+ Add new item to store</h3>
+    <div class="form-grid">
+      <input id="fName" placeholder="Product name * e.g. Blue Saree"/><input id="fColour" placeholder="Colour * e.g. blue"/>
+      <input id="fSize" placeholder="Size e.g. M / 9 / Free"/><input id="fCat" placeholder="Category e.g. Saree"/>
+      <input id="fAisle" type="number" placeholder="Aisle * e.g. 6"/><input id="fShelf" placeholder="Shelf * e.g. A"/>
+      <input id="fStock" type="number" placeholder="Stock * e.g. 10"/><input id="fPrice" type="number" placeholder="Price Rs * e.g. 1999"/>
+    </div>
+    <button id="addBtn" class="primary">Add item to store</button><span id="addMsg" class="small"></span>
+    <p class="small">Added items are saved in this browser and show up in search + catalog instantly. On Vercel they stay on that device/browser.</p>
+  </div>
+  <h3>Most asked questions</h3><ol id="topQuestions"></ol>
+  <h3>Running low (2 or less)</h3><div id="lowStock" class="grid"></div>
+  <button id="resetBtn" class="btn-outline">Reset demo data</button>
+</section>
+
+<section id="tab-how" class="panel">
+  <h2>How it works</h2>
+  <div class="steps"><div class="step"><span>1</span><h3>Staff / customer speaks</h3><p>In any language. Hands-free, while with the customer.</p></div><div class="step"><span>2</span><h3>We listen</h3><p>Browser voice, or Whisper API if you added a key. Words appear live as you speak.</p></div><div class="step"><span>3</span><h3>We check stock</h3><p>We match every word — colour, product, size — and show all matching items, best first.</p></div><div class="step"><span>4</span><h3>You get location</h3><p>Aisle, shelf, how many left, price. Spoken back in the same language.</p></div></div>
+  <div class="note"><b>About mic:</b> Voice needs Chrome + internet + https or localhost. On downloaded file:// or http:// it gets blocked — that is a browser rule, not our code. Vercel (https) fixes it. Typing always works.</div>
+</section>
+</main>
+</div>
+<script src="app.js"></script>
+</body></html>
